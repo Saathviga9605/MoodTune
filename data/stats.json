@@ -1,28 +1,28 @@
 {
-  "total_interactions": 180,
-  "likes": 112,
-  "dislikes": 57,
+  "total_interactions": 197,
+  "likes": 124,
+  "dislikes": 62,
   "emotion_interactions": {
     "neutral": 76,
-    "happy": 41,
+    "happy": 50,
     "surprise": 39,
     "sad": 15,
-    "fear": 9
+    "fear": 17
   },
   "content_stats": {
     "song": {
       "surprise": 24,
       "sad": 11,
       "neutral": 42,
-      "happy": 19,
-      "fear": 8
+      "happy": 25,
+      "fear": 10
     },
     "movie": {
       "surprise": 11,
       "sad": 4,
       "neutral": 28,
-      "happy": 21,
-      "fear": 1
+      "happy": 24,
+      "fear": 7
     }
   },
   "total_reward": 5.0,

@@ -64,6 +64,7 @@ emotion_data = {
     'emotions_detected': [],
     'emotion_scores': {},
     'latency_ms': 0.0,
+    'camera_error': None,
 }
 detection_active = False
 detection_lock = threading.Lock()
@@ -75,16 +76,68 @@ RECOMMENDATION_CACHE_TTL = 300
 def index():
     return render_template('index.html')
 
+CAMERA_INDEX = int(os.getenv('CAMERA_INDEX', '0'))
+
+
+def open_camera():
+    """Open the webcam, trying DirectShow first on Windows (the default MSMF
+    backend is often slow to open or fails), then the default backend.
+    Returns an opened capture that has delivered a frame, or None."""
+    backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if os.name == 'nt' else [cv2.CAP_ANY]
+    for backend in backends:
+        cap = cv2.VideoCapture(CAMERA_INDEX, backend)
+        if not cap.isOpened():
+            cap.release()
+            continue
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        for _ in range(10):  # some cameras return empty frames while warming up
+            ok, _frame = cap.read()
+            if ok:
+                return cap
+            time.sleep(0.05)
+        cap.release()
+    return None
+
+
+def _message_frame(lines):
+    """A JPEG frame showing a message, for when the camera cannot be used."""
+    canvas = np.full((480, 640, 3), (40, 26, 22), dtype=np.uint8)
+    y = 210
+    for text in lines:
+        size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)[0]
+        cv2.putText(canvas, text, ((640 - size[0]) // 2, y), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (235, 235, 235), 2)
+        y += 40
+    _, buffer = cv2.imencode('.jpg', canvas)
+    return b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n'
+
+
 def generate_frames():
     global camera, emotion_data, detection_active
-    camera = cv2.VideoCapture(0)
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    if camera is not None:
+        camera.release()  # a previous scan may still hold the device
+    camera = open_camera()
     required_frames = 30
+
+    if camera is None:
+        with detection_lock:
+            emotion_data['camera_error'] = (
+                'Could not open the webcam. Close other apps that use the camera '
+                '(Zoom, Teams, browser tabs) and allow camera access in Windows settings.'
+            )
+        print("Camera error: could not open webcam", CAMERA_INDEX)
+        yield _message_frame(["Camera not available", "Close other apps using the webcam", "or pick your mood manually"])
+        return
+
+    if not emotion_detector.initialized:
+        with detection_lock:
+            emotion_data['camera_error'] = 'The expression recognizer failed to start. Check the terminal for the error.'
 
     while detection_active:
         success, frame = camera.read()
         if not success:
+            with detection_lock:
+                emotion_data['camera_error'] = 'The webcam stopped sending frames.'
             break
         frame = cv2.flip(frame, 1)
 
@@ -182,6 +235,7 @@ def start_detection():
         'emotions_detected': [],
         'emotion_scores': {},
         'latency_ms': 0.0,
+        'camera_error': None,
     }
     
     # CLEAR SESSION
@@ -221,6 +275,7 @@ def get_detection_status():
             })
         return jsonify({
             'complete': False,
+            'camera_error': emotion_data.get('camera_error'),
             'frame_count': emotion_data['frame_count'],
             'progress': min((emotion_data['frame_count'] / 30) * 100, 100),
             'raw_emotion': emotion_data.get('raw_emotion'),
@@ -513,4 +568,4 @@ if __name__ == '__main__':
     print("\nStarting server...")
     print("Open http://localhost:5000 in your browser")
     print("Press Ctrl+C to stop\n")
-    app.run(host='0.0.0.0', port=5000, debug=True, threaded=True)
+    app.run(host='0.0.0.0', port=5000, debug=True, threaded=True, use_reloader=False)

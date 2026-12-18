@@ -3,299 +3,265 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MoodTune - AI-Powered Emotion Detection</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>MoodTune · Affect-aware recommendations</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <!-- Header -->
-    <header class="header">
-        <div class="container">
-            <div class="header-content">
-                <div class="logo">
-                    <div class="logo-icon">🧠</div>
-                    <h1 class="logo-text">MoodTune</h1>
-                </div>
-                <div class="header-badge">
-                    <span class="badge-icon">⚡</span>
-                    <span>AI-Powered Emotion Detection</span>
-                </div>
+<body data-mood="neutral">
+    <div class="aura" aria-hidden="true"><span></span><span></span></div>
+
+    <header class="topbar">
+        <div class="shell topbar-inner">
+            <button class="brand" id="brand-home" type="button" aria-label="MoodTune home">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-name">MoodTune</span>
+            </button>
+            <div class="topbar-meta">
+                <span class="privacy-pill"><span class="dot" aria-hidden="true"></span>Frames stay in memory · nothing recorded</span>
             </div>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <div class="main-container">
-        <!-- Home View -->
-        <div id="home-view" class="view active">
-            <div class="container">
-                <div class="hero">
-                    <div class="hero-badge">
-                        <span class="sparkle">✨</span>
-                        <span>Powered by Computer Vision & Reinforcement Learning</span>
+    <main class="shell">
+        <!-- ============ HOME ============ -->
+        <section id="home-view" class="view active" aria-labelledby="home-title">
+            <div class="hero">
+                <div class="hero-copy">
+                    <p class="eyebrow">Facial expression × reinforcement learning</p>
+                    <h1 id="home-title" class="hero-title">Music and movies that <span class="mood-word">read the room.</span></h1>
+                    <p class="hero-sub">MoodTune reads your expression through the webcam, steadies it over time, and learns from every like and skip which songs and films suit you right now.</p>
+                    <div class="hero-actions">
+                        <button id="start-scan-btn" class="btn btn-primary btn-lg" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+                            Scan my expression
+                        </button>
+                        <button class="btn btn-ghost btn-lg open-mood-picker" type="button">Pick my mood instead</button>
                     </div>
-                    
-                    <h2 class="hero-title">
-                        Discover Content That<br>
-                        <span class="gradient-text">Matches Your Mood</span>
-                    </h2>
-                    
-                    <p class="hero-subtitle">
-                        Using advanced facial emotion recognition and AI learning algorithms, 
-                        we curate personalized music, movies, and mindfulness recommendations just for you.
-                    </p>
-
-                    <button id="start-scan-btn" class="btn btn-primary btn-large">
-                        <span class="btn-icon">📷</span>
-                        Start Emotion Scan
-                    </button>
+                    <p class="hero-note">Takes about 5 seconds. Your camera is used only while scanning.</p>
                 </div>
 
-                <!-- Features Grid -->
-                <div class="features-grid">
-                    <div class="feature-card">
-                        <div class="feature-icon">🧠</div>
-                        <h3 class="feature-title">Deep Learning CNN</h3>
-                        <p class="feature-desc">Advanced neural networks analyze 68 facial landmarks</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">📈</div>
-                        <h3 class="feature-title">Q-Learning AI</h3>
-                        <p class="feature-desc">System learns your preferences with every interaction</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">🎵</div>
-                        <h3 class="feature-title">Smart Curation</h3>
-                        <p class="feature-desc">Personalized recommendations that improve over time</p>
+                <div class="hero-visual" aria-hidden="true">
+                    <div class="orbit">
+                        <div class="orb"></div>
+                        <span class="orbit-chip" style="--i:0">😊</span>
+                        <span class="orbit-chip" style="--i:1">😢</span>
+                        <span class="orbit-chip" style="--i:2">😠</span>
+                        <span class="orbit-chip" style="--i:3">😨</span>
+                        <span class="orbit-chip" style="--i:4">😲</span>
+                        <span class="orbit-chip" style="--i:5">😐</span>
+                        <span class="orbit-chip" style="--i:6">🤢</span>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Scanning View with Embedded Camera -->
-        <div id="scanning-view" class="view">
-            <div class="container">
-                <div class="scanning-card">
-                    <h3 class="scanning-title">Analyzing Your Emotion...</h3>
-                    <p class="scanning-subtitle">Position your face in the camera view</p>
-                    
-                    <!-- Embedded Video Feed -->
-                    <div class="video-container">
-                        <img id="video-feed" src="" alt="Camera Feed" class="video-feed">
+            <ol class="steps" aria-label="How it works">
+                <li class="step">
+                    <span class="step-num">01</span>
+                    <h3>Recognize</h3>
+                    <p>A pretrained CNN sorts each webcam frame into seven expression categories.</p>
+                </li>
+                <li class="step">
+                    <span class="step-num">02</span>
+                    <h3>Stabilize</h3>
+                    <p>Smoothing and hysteresis stop the label flickering between frames.</p>
+                </li>
+                <li class="step">
+                    <span class="step-num">03</span>
+                    <h3>Learn</h3>
+                    <p>A Q-learning agent weighs your likes, time spent and expression change to pick what comes next.</p>
+                </li>
+            </ol>
+        </section>
+
+        <!-- ============ SCANNING ============ -->
+        <section id="scanning-view" class="view" aria-labelledby="scan-title">
+            <div class="scan-layout">
+                <div class="scan-stage">
+                    <div class="video-frame">
+                        <div id="video-placeholder" class="video-placeholder">Starting camera…</div>
+                        <img id="video-feed" alt="Live webcam feed with the detected face outlined" class="video-feed">
+                        <div class="scan-line" aria-hidden="true"></div>
+                        <div class="video-badge"><span class="rec-dot" aria-hidden="true"></span>Live</div>
                     </div>
-                    
-                    <div class="progress-info">
-                        <p class="progress-text">
-                            <span id="progress-frames">0</span>/30 frames analyzed 
-                            (<span id="progress-percent">0</span>%)
-                        </p>
+                    <div class="scan-progress">
+                        <div class="progress-track"><div id="progress-bar" class="progress-fill"></div></div>
+                        <p class="progress-text"><span id="progress-frames">0</span>/30 frames · <span id="progress-percent">0</span>%</p>
+                    </div>
+                </div>
+
+                <aside class="scan-panel">
+                    <h2 id="scan-title" class="panel-title">Reading your expression</h2>
+                    <p id="scan-hint" class="panel-sub">Face the camera in good light and hold still for a moment.</p>
+
+                    <div id="camera-error" class="alert" role="alert" hidden>
+                        <strong>Camera unavailable</strong>
+                        <p id="camera-error-text"></p>
                     </div>
 
-                    <div class="live-affect-panel">
-                        <div class="live-affect-header">
-                            <span class="live-affect-title">Live Affective State</span>
-                            <span id="live-latency" class="live-affect-meta">0 ms</span>
+                    <div class="affect-pair">
+                        <div class="affect-card">
+                            <span class="label">Raw frame</span>
+                            <strong id="live-raw-emotion">Waiting…</strong>
+                            <small id="live-raw-confidence">0%</small>
                         </div>
-                        <div class="live-affect-grid">
-                            <div class="live-affect-card">
-                                <span class="live-label">Raw Emotion</span>
-                                <strong id="live-raw-emotion">Waiting...</strong>
-                                <small id="live-raw-confidence">0%</small>
-                            </div>
-                            <div class="live-affect-card">
-                                <span class="live-label">Stabilized Emotion</span>
-                                <strong id="live-stable-emotion">Waiting...</strong>
-                                <small id="live-stable-confidence">0%</small>
-                            </div>
+                        <div class="affect-card affect-card-main">
+                            <span class="label">Stabilized</span>
+                            <strong id="live-stable-emotion">Waiting…</strong>
+                            <small id="live-stable-confidence">0%</small>
                         </div>
-                        <div id="live-confidence-bars" class="confidence-bars"></div>
+                    </div>
+
+                    <div class="bars-head">
+                        <span class="label">Class scores</span>
+                        <span id="live-latency" class="mono">0 ms</span>
+                    </div>
+                    <div id="live-confidence-bars" class="score-bars"></div>
+
+                    <div class="panel-actions">
+                        <button id="cancel-scan-btn" class="btn btn-ghost" type="button">Cancel</button>
+                        <button class="btn btn-soft open-mood-picker" type="button">Choose mood manually</button>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- ============ RESULTS ============ -->
+        <section id="results-view" class="view" aria-labelledby="emotion-name">
+            <div class="mood-banner">
+                <div class="mood-id">
+                    <div id="emotion-emoji" class="mood-emoji" aria-hidden="true">😐</div>
+                    <div>
+                        <p id="mood-source" class="eyebrow">Detected expression</p>
+                        <h1 id="emotion-name" class="mood-name">Neutral</h1>
+                        <p class="mood-conf" id="mood-conf-line"><span id="confidence-value">0</span>% stabilized confidence</p>
+                    </div>
+                </div>
+                <div class="mood-side">
+                    <div class="kpis">
+                        <div class="kpi"><span class="label">Interactions</span><strong id="total-interactions">0</strong></div>
+                        <div class="kpi"><span class="label">Like rate</span><strong id="like-rate">0%</strong></div>
+                    </div>
+                    <div class="mood-actions">
+                        <button class="btn btn-ghost open-mood-picker" type="button">Not right? Change mood</button>
+                        <button id="reset-btn" class="btn btn-soft" type="button">Scan again</button>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Results View -->
-        <div id="results-view" class="view">
-            <div class="container">
-                <!-- Emotion Display -->
-                <div class="emotion-card">
-                    <div class="emotion-header">
-                        <div class="emotion-left">
-                            <div id="emotion-emoji" class="emotion-emoji">😊</div>
-                            <div>
-                                <h2 id="emotion-name" class="emotion-name">Happy</h2>
-                                <p class="emotion-confidence">Detected with <span id="confidence-value">87</span>% confidence</p>
+            <div class="results-grid">
+                <div class="player">
+                    <div class="tabs" role="tablist">
+                        <button class="tab active" data-tab="songs" role="tab" aria-selected="true">Music</button>
+                        <button class="tab" data-tab="movies" role="tab" aria-selected="false">Movies</button>
+                        <button class="tab" data-tab="mindfulness" role="tab" aria-selected="false">Mindfulness</button>
+                    </div>
+
+                    <div id="songs-tab" class="tab-content active" role="tabpanel">
+                        <div class="rec-card" id="song-card">
+                            <div class="cover" id="song-cover"><span class="cover-glyph" aria-hidden="true">♪</span></div>
+                            <div class="rec-body">
+                                <p class="eyebrow">Recommended song</p>
+                                <h2 id="song-title" class="rec-title">Loading…</h2>
+                                <p id="song-artist" class="rec-sub">Artist</p>
+                                <p id="song-album" class="rec-meta">Album</p>
+                                <a id="song-link" class="rec-link" href="#" target="_blank" rel="noopener" hidden>Open in Spotify ↗</a>
                             </div>
+                            <div class="stamp stamp-like" id="song-love-indicator">Liked</div>
+                            <div class="stamp stamp-pass" id="song-pass-indicator">Skipped</div>
                         </div>
-                        <div class="stats-box">
-                            <div class="stat-row">
-                                <div class="stat-label">Total</div>
-                                <div id="total-interactions" class="stat-value">0</div>
-                            </div>
-                            <div class="stat-row">
-                                <div class="stat-label">Like Rate</div>
-                                <div id="like-rate" class="stat-value">0%</div>
-                            </div>
+                        <div class="decide">
+                            <button id="song-dislike-btn" class="round-btn pass" type="button" aria-label="Dislike song">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                            </button>
+                            <span class="kbd-hint"><kbd>←</kbd> skip · like <kbd>→</kbd></span>
+                            <button id="song-like-btn" class="round-btn like" type="button" aria-label="Like song">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+                            </button>
                         </div>
+                    </div>
+
+                    <div id="movies-tab" class="tab-content" role="tabpanel">
+                        <div class="rec-card" id="movie-card">
+                            <div class="cover cover-poster" id="movie-cover"><span class="cover-glyph" aria-hidden="true">▶</span></div>
+                            <div class="rec-body">
+                                <p class="eyebrow">Recommended film</p>
+                                <h2 id="movie-title" class="rec-title">Loading…</h2>
+                                <p id="movie-year" class="rec-sub">Year</p>
+                                <p id="movie-overview" class="rec-meta rec-overview">Overview</p>
+                            </div>
+                            <div class="stamp stamp-like" id="movie-love-indicator">Liked</div>
+                            <div class="stamp stamp-pass" id="movie-pass-indicator">Skipped</div>
+                        </div>
+                        <div class="decide">
+                            <button id="movie-dislike-btn" class="round-btn pass" type="button" aria-label="Dislike movie">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                            </button>
+                            <span class="kbd-hint"><kbd>←</kbd> skip · like <kbd>→</kbd></span>
+                            <button id="movie-like-btn" class="round-btn like" type="button" aria-label="Like movie">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="mindfulness-tab" class="tab-content" role="tabpanel">
+                        <div id="mindfulness-list" class="tips"></div>
                     </div>
                 </div>
 
-                <div class="analytics-card">
-                    <div class="analytics-header">
-                        <h3 class="analytics-title">Adaptive Learning Dashboard</h3>
-                        <p class="analytics-subtitle">Reward trends, transitions, and stabilization signals</p>
+                <aside class="dashboard" aria-labelledby="dash-title">
+                    <div class="dash-head">
+                        <h2 id="dash-title" class="panel-title">What the agent is learning</h2>
+                        <p class="panel-sub">Reward = 0.40 feedback + 0.20 engagement + 0.30 expression change + 0.10 completion</p>
                     </div>
-                    <div class="analytics-metrics">
-                        <div class="metric-pill">
-                            <span class="metric-label">Avg Reward</span>
-                            <strong id="avg-reward">0.000</strong>
-                        </div>
-                        <div class="metric-pill">
-                            <span class="metric-label">Success Rate</span>
-                            <strong id="success-rate">0%</strong>
-                        </div>
-                        <div class="metric-pill">
-                            <span class="metric-label">Mood Improvement</span>
-                            <strong id="improvement-rate">0%</strong>
-                        </div>
-                        <div class="metric-pill">
-                            <span class="metric-label">Convergence</span>
-                            <strong id="convergence-score">0.000</strong>
-                        </div>
+                    <div class="metrics">
+                        <div class="metric"><span class="label">Avg reward</span><strong id="avg-reward">0.000</strong></div>
+                        <div class="metric"><span class="label">Success rate</span><strong id="success-rate">0%</strong></div>
+                        <div class="metric"><span class="label">Mood improvement</span><strong id="improvement-rate">0%</strong></div>
+                        <div class="metric"><span class="label">Convergence</span><strong id="convergence-score">0.000</strong></div>
                     </div>
-                    <div class="analytics-grid">
-                        <div class="analytics-panel">
-                            <h4>Reward Trend</h4>
-                            <div id="reward-trend-chart" class="mini-chart"></div>
-                        </div>
-                        <div class="analytics-panel">
-                            <h4>Emotion Trajectory</h4>
-                            <div id="emotion-trajectory" class="trajectory-strip"></div>
-                        </div>
-                        <div class="analytics-panel analytics-panel-wide">
-                            <h4>Transition Heatmap</h4>
-                            <div id="transition-heatmap" class="heatmap-grid"></div>
-                        </div>
-                        <div class="analytics-panel analytics-panel-wide">
-                            <h4>Emotion Distribution</h4>
-                            <div id="emotion-distribution" class="distribution-bars"></div>
-                        </div>
+                    <div class="dash-block">
+                        <h3 class="label">Reward per interaction</h3>
+                        <div id="reward-trend-chart" class="spark"></div>
                     </div>
-                </div>
-
-                <!-- Tabs -->
-                <div class="tabs">
-                    <button class="tab active" data-tab="songs">
-                        <span class="tab-icon">🎵</span>
-                        Music
-                    </button>
-                    <button class="tab" data-tab="movies">
-                        <span class="tab-icon">🎬</span>
-                        Movies
-                    </button>
-                    <button class="tab" data-tab="mindfulness">
-                        <span class="tab-icon">❤️</span>
-                        Mindfulness
-                    </button>
-                </div>
-
-                <!-- Tab Content -->
-                <div class="tab-content-container">
-                    <!-- Songs Tab - Tinder Style -->
-                    <div id="songs-tab" class="tab-content active">
-                        <h3 class="content-title">Swipe Your Way to Perfect Music 🎵</h3>
-                        
-                        <!-- Swipe Card -->
-                        <div class="swipe-container">
-                            <div class="swipe-card" id="song-card">
-                                <div class="card-content">
-                                    <div class="album-art">🎵</div>
-                                    <h4 id="song-title" class="card-title">Loading...</h4>
-                                    <p id="song-artist" class="card-subtitle">Artist</p>
-                                    <p id="song-album" class="card-info">Album</p>
-                                </div>
-                                
-                                <div class="swipe-buttons">
-                                    <button id="song-dislike-btn" class="swipe-btn dislike-btn">
-                                        <span class="btn-icon">👎</span>
-                                        <span class="btn-text">Pass</span>
-                                    </button>
-                                    <button id="song-like-btn" class="swipe-btn like-btn">
-                                        <span class="btn-icon">❤️</span>
-                                        <span class="btn-text">Love It</span>
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            <!-- Swipe Indicators -->
-                            <div class="swipe-indicator left" id="song-pass-indicator">
-                                <span>👎 PASS</span>
-                            </div>
-                            <div class="swipe-indicator right" id="song-love-indicator">
-                                <span>❤️ LOVE</span>
-                            </div>
-                        </div>
+                    <div class="dash-block">
+                        <h3 class="label">Expression transitions</h3>
+                        <div id="emotion-trajectory" class="chips"></div>
                     </div>
-
-                    <!-- Movies Tab - Tinder Style -->
-                    <div id="movies-tab" class="tab-content">
-                        <h3 class="content-title">Swipe Your Way to Perfect Movies 🎬</h3>
-                        
-                        <!-- Swipe Card -->
-                        <div class="swipe-container">
-                            <div class="swipe-card" id="movie-card">
-                                <div class="card-content">
-                                    <div class="movie-poster">🎬</div>
-                                    <h4 id="movie-title" class="card-title">Loading...</h4>
-                                    <p id="movie-year" class="card-subtitle">Year</p>
-                                    <p id="movie-overview" class="card-info">Overview</p>
-                                </div>
-                                
-                                <div class="swipe-buttons">
-                                    <button id="movie-dislike-btn" class="swipe-btn dislike-btn">
-                                        <span class="btn-icon">👎</span>
-                                        <span class="btn-text">Pass</span>
-                                    </button>
-                                    <button id="movie-like-btn" class="swipe-btn like-btn">
-                                        <span class="btn-icon">❤️</span>
-                                        <span class="btn-text">Love It</span>
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            <!-- Swipe Indicators -->
-                            <div class="swipe-indicator left" id="movie-pass-indicator">
-                                <span>👎 PASS</span>
-                            </div>
-                            <div class="swipe-indicator right" id="movie-love-indicator">
-                                <span>❤️ LOVE</span>
-                            </div>
-                        </div>
+                    <div class="dash-block">
+                        <h3 class="label">Transition counts (from → to)</h3>
+                        <div id="transition-heatmap" class="heatmap"></div>
                     </div>
-
-                    <!-- Mindfulness Tab -->
-                    <div id="mindfulness-tab" class="tab-content">
-                        <h3 class="content-title">Mindfulness Tips for Your Mood</h3>
-                        <div id="mindfulness-list" class="mindfulness-list"></div>
+                    <div class="dash-block">
+                        <h3 class="label">Sessions by expression</h3>
+                        <div id="emotion-distribution" class="dist"></div>
                     </div>
-                </div>
-
-                <!-- Reset Button -->
-                <div class="reset-container">
-                    <button id="reset-btn" class="btn btn-secondary">
-                        <span class="btn-icon">🔄</span>
-                        Scan Again
-                    </button>
-                </div>
+                </aside>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
-    <!-- Footer -->
+    <!-- ============ MOOD PICKER ============ -->
+    <dialog id="mood-dialog" class="mood-dialog" aria-labelledby="mood-dialog-title">
+        <form method="dialog" class="dialog-inner">
+            <div class="dialog-head">
+                <div>
+                    <h2 id="mood-dialog-title" class="panel-title">How are you feeling?</h2>
+                    <p class="panel-sub">Pick the closest one. The agent learns from your responses either way.</p>
+                </div>
+                <button class="icon-btn" value="cancel" aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div class="mood-grid" id="mood-grid"></div>
+        </form>
+    </dialog>
+
     <footer class="footer">
-        <div class="container">
-            <p>MoodTune - AI-Powered Emotion Detection System</p>
-            <p class="footer-subtitle">Using Computer Vision (FER) & Reinforcement Learning (Q-Learning)</p>
+        <div class="shell footer-inner">
+            <span>MoodTune · reference implementation, ICoAC 2026</span>
+            <span>An expression is a signal, not a reading of how you feel.</span>
         </div>
     </footer>
 

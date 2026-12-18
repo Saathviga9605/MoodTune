@@ -7,9 +7,10 @@
       }
     },
     "happy": {
-      "count": 1,
+      "count": 10,
       "by_content": {
-        "song": 1
+        "song": 7,
+        "movie": 3
       }
     }
   },
@@ -26,6 +27,23 @@
       "count": 1,
       "by_content": {
         "song": 1
+      }
+    }
+  },
+  "neutral": {
+    "fear": {
+      "count": 1,
+      "by_content": {
+        "song": 1
+      }
+    }
+  },
+  "fear": {
+    "fear": {
+      "count": 2,
+      "by_content": {
+        "song": 1,
+        "movie": 1
       }
     }
   }

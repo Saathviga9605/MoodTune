@@ -54,11 +54,15 @@
     "2FnmKpYraHvKyKdsy7KDOK": 0.2257107232228983,
     "6Ys3extOt6Qs7w5m3NVM0q": -0.04010994851,
     "5KMj4vhaIhGx6vLKXc4iS8": 0.0757112546638983,
-    "h1": 0.08959120832289831,
-    "h2": 0.08284620832289831,
+    "h1": 0.1657862958135068,
+    "h2": 0.15714679581350677,
     "song_abc123": 0.10781020832289832,
     "song_4": 0.10681020832289832,
-    "song_5": 0.10481020832289832
+    "song_5": 0.10481020832289832,
+    "h3": 0.08298320832289832,
+    "h4": 0.08251820832289831,
+    "h5": 0.0026502083228983095,
+    "h10": 0.0023422083228983068
   },
   "happy_movie": {
     "Our Fault": 0.1,
@@ -73,9 +77,9 @@
     "Forrest Gump": 0.10989010463410001,
     "Your Fault": -0.040109890582931,
     "Evangelion: 3.0+1.0 Thrice Upon a Time": 0.109890109417069,
-    "The Grand Budapest Hotel": 0.06769230765367823,
-    "Am\u00e9lie": 0.08269230768854607,
-    "Paddington 2": 0.306703296699852,
+    "The Grand Budapest Hotel": 0.08220137359129709,
+    "Am\u00e9lie": 0.15576835065564829,
+    "Paddington 2": 0.2799252637328535,
     "The Secret Life of Walter Mitty": 0.06769230769168419
   },
   "fear_song": {
@@ -86,10 +90,18 @@
     "4U8ivupUadwLV2hOTrXutZ": 0.10988946100000002,
     "2tSB3yPpsbuo2c8LOlNhFL": -0.04010994851,
     "3CFJqlHFnat02udi7WFtjc": -0.04010994851,
-    "1MjM6ti9QMaX9Vg9ZDtgPu": 0.10989005149
+    "1MjM6ti9QMaX9Vg9ZDtgPu": 0.10989005149,
+    "f1": 0.03738610463410001,
+    "f2": 0.062345104634100014
   },
   "fear_movie": {
-    "Demon Slayer: Kimetsu no Yaiba Infinity Castle": 0.1
+    "Demon Slayer: Kimetsu no Yaiba Infinity Castle": 0.1,
+    "Finding Nemo": 0.070984,
+    "Dune: Part Three": 0.064097,
+    "Spider-Man: Brand New Day": 0.05991,
+    "The Hunger Games: Sunrise on the Reaping": 0.060441,
+    "The Odyssey": -0.019686,
+    "Home Alone": 0.061208
   },
   "surprise_movie": {
     "Inception": 0.16320338029,

@@ -70,5 +70,141 @@
     "item_id": "song_5",
     "success": true,
     "normalized_reward": 0.78
+  },
+  {
+    "timestamp": "2026-12-19T00:42:22.563868",
+    "emotion": "fear",
+    "content_type": "song",
+    "item_id": "f1",
+    "success": true,
+    "normalized_reward": 0.2749600000000001
+  },
+  {
+    "timestamp": "2026-12-19T00:42:25.770528",
+    "emotion": "fear",
+    "content_type": "song",
+    "item_id": "f2",
+    "success": true,
+    "normalized_reward": 0.5245500000000001
+  },
+  {
+    "timestamp": "2026-12-19T00:42:30.049963",
+    "emotion": "fear",
+    "content_type": "movie",
+    "item_id": "Finding Nemo",
+    "success": true,
+    "normalized_reward": 0.6198400000000001
+  },
+  {
+    "timestamp": "2026-12-19T00:42:46.105346",
+    "emotion": "happy",
+    "content_type": "song",
+    "item_id": "h1",
+    "success": true,
+    "normalized_reward": 0.5834400000000001
+  },
+  {
+    "timestamp": "2026-12-19T00:42:48.141367",
+    "emotion": "happy",
+    "content_type": "song",
+    "item_id": "h2",
+    "success": true,
+    "normalized_reward": 0.55775
+  },
+  {
+    "timestamp": "2026-12-19T00:42:50.577674",
+    "emotion": "happy",
+    "content_type": "song",
+    "item_id": "h3",
+    "success": true,
+    "normalized_reward": 0.5617300000000001
+  },
+  {
+    "timestamp": "2026-12-19T00:42:52.546973",
+    "emotion": "happy",
+    "content_type": "song",
+    "item_id": "h4",
+    "success": true,
+    "normalized_reward": 0.55708
+  },
+  {
+    "timestamp": "2026-12-19T00:42:54.645260",
+    "emotion": "happy",
+    "content_type": "song",
+    "item_id": "h5",
+    "success": false,
+    "normalized_reward": -0.2416
+  },
+  {
+    "timestamp": "2026-12-19T00:42:56.433651",
+    "emotion": "happy",
+    "content_type": "song",
+    "item_id": "h10",
+    "success": false,
+    "normalized_reward": -0.24468000000000004
+  },
+  {
+    "timestamp": "2026-12-19T00:43:01.435778",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "The Grand Budapest Hotel",
+    "success": false,
+    "normalized_reward": -0.06325
+  },
+  {
+    "timestamp": "2026-12-19T00:43:03.982962",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "Paddington 2",
+    "success": false,
+    "normalized_reward": -0.23711000000000002
+  },
+  {
+    "timestamp": "2026-12-19T00:43:06.395718",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "Am\u00e9lie",
+    "success": true,
+    "normalized_reward": 0.56152
+  },
+  {
+    "timestamp": "2026-12-19T00:47:01.442193",
+    "emotion": "fear",
+    "content_type": "movie",
+    "item_id": "Dune: Part Three",
+    "success": true,
+    "normalized_reward": 0.5509700000000001
+  },
+  {
+    "timestamp": "2026-12-19T00:47:03.110654",
+    "emotion": "fear",
+    "content_type": "movie",
+    "item_id": "Spider-Man: Brand New Day",
+    "success": true,
+    "normalized_reward": 0.5091
+  },
+  {
+    "timestamp": "2026-12-19T00:47:05.307393",
+    "emotion": "fear",
+    "content_type": "movie",
+    "item_id": "The Hunger Games: Sunrise on the Reaping",
+    "success": true,
+    "normalized_reward": 0.51441
+  },
+  {
+    "timestamp": "2026-12-19T00:47:07.380958",
+    "emotion": "fear",
+    "content_type": "movie",
+    "item_id": "The Odyssey",
+    "success": false,
+    "normalized_reward": -0.28686
+  },
+  {
+    "timestamp": "2026-12-19T00:47:10.338245",
+    "emotion": "fear",
+    "content_type": "movie",
+    "item_id": "Home Alone",
+    "success": true,
+    "normalized_reward": 0.52208
   }
 ]

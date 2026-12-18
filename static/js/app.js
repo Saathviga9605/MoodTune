@@ -1,10 +1,27 @@
+// MoodTune frontend
+// Talks to the Flask API in app.py. The UI accent follows the current
+// expression through <body data-mood="...">.
+
+const EXPRESSIONS = ['happy', 'sad', 'angry', 'fear', 'surprise', 'neutral', 'disgust'];
+
+const MOODS = {
+    happy:    { emoji: '😊', desc: 'Upbeat, light',        color: '#f5b83d' },
+    sad:      { emoji: '😢', desc: 'Low, reflective',      color: '#5b8def' },
+    angry:    { emoji: '😠', desc: 'Frustrated, tense',    color: '#ef5a5f' },
+    fear:     { emoji: '😨', desc: 'Anxious, on edge',     color: '#a07cf5' },
+    surprise: { emoji: '😲', desc: 'Caught off guard',     color: '#f2789f' },
+    neutral:  { emoji: '😐', desc: 'Even, in between',     color: '#8fa3b8' },
+    disgust:  { emoji: '🤢', desc: 'Put off, fed up',      color: '#6cc05a' },
+    calm:     { emoji: '🫧', desc: '', color: '#8fa3b8' },
+    relaxed:  { emoji: '😌', desc: '', color: '#8fa3b8' },
+    stressed: { emoji: '😰', desc: '', color: '#a07cf5' },
+};
+
 const state = {
     currentView: 'home',
     emotion: null,
     confidence: 0,
-    rawEmotion: null,
-    rawConfidence: 0,
-    emotionScores: {},
+    source: 'detected',
     songs: [],
     movies: [],
     mindfulness: [],
@@ -14,453 +31,460 @@ const state = {
     currentMovieLoadedAt: 0,
     stats: { total_interactions: 0, like_rate: 0 },
     analytics: {},
-    detectionInterval: null
+    detectionInterval: null,
+    detecting: false,
 };
 
-const emotionEmojis = {
-    happy: '😊',
-    sad: '😢',
-    angry: '😠',
-    neutral: '😐',
-    surprise: '😲',
-    fear: '😨',
-    disgust: '🤢',
-    calm: '🫧',
-    relaxed: '😌',
-    stressed: '😰'
-};
+const $ = id => document.getElementById(id);
 
-const emotionOrder = ['happy', 'sad', 'angry', 'fear', 'surprise', 'neutral', 'disgust', 'calm', 'relaxed', 'stressed'];
+const videoFeed = $('video-feed');
+const moodDialog = $('mood-dialog');
+const songCard = $('song-card');
+const movieCard = $('movie-card');
 
-const homeView = document.getElementById('home-view');
-const scanningView = document.getElementById('scanning-view');
-const resultsView = document.getElementById('results-view');
-const startScanBtn = document.getElementById('start-scan-btn');
-const resetBtn = document.getElementById('reset-btn');
-const videoFeed = document.getElementById('video-feed');
-const progressFrames = document.getElementById('progress-frames');
-const progressPercent = document.getElementById('progress-percent');
-const liveRawEmotion = document.getElementById('live-raw-emotion');
-const liveRawConfidence = document.getElementById('live-raw-confidence');
-const liveStableEmotion = document.getElementById('live-stable-emotion');
-const liveStableConfidence = document.getElementById('live-stable-confidence');
-const liveConfidenceBars = document.getElementById('live-confidence-bars');
-const liveLatency = document.getElementById('live-latency');
+// ---------------------------------------------------------------- helpers
+const clamp01 = v => Math.max(0, Math.min(1, Number(v) || 0));
+const cap = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+const moodColor = e => (MOODS[e] || MOODS.neutral).color;
 
-const songCard = document.getElementById('song-card');
-const songLikeBtn = document.getElementById('song-like-btn');
-const songDislikeBtn = document.getElementById('song-dislike-btn');
-const songLoveIndicator = document.getElementById('song-love-indicator');
-const songPassIndicator = document.getElementById('song-pass-indicator');
-
-const movieCard = document.getElementById('movie-card');
-const movieLikeBtn = document.getElementById('movie-like-btn');
-const movieDislikeBtn = document.getElementById('movie-dislike-btn');
-const movieLoveIndicator = document.getElementById('movie-love-indicator');
-const moviePassIndicator = document.getElementById('movie-pass-indicator');
-
-function showView(viewName) {
-    [homeView, scanningView, resultsView].forEach(view => view.classList.remove('active'));
-    document.getElementById(`${viewName}-view`).classList.add('active');
-    state.currentView = viewName;
+function setMood(emotion) {
+    document.body.dataset.mood = EXPRESSIONS.includes(emotion) ? emotion : 'neutral';
 }
 
-function clamp01(value) {
-    return Math.max(0, Math.min(1, value));
+function showView(name) {
+    ['home', 'scanning', 'results'].forEach(v => $(`${v}-view`).classList.toggle('active', v === name));
+    state.currentView = name;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function renderConfidenceBars(scores = {}) {
-    if (!liveConfidenceBars) return;
-    liveConfidenceBars.innerHTML = '';
-    emotionOrder.forEach(emotion => {
-        const score = Number(scores[emotion] || 0);
+function hashHue(text) {
+    let h = 0;
+    for (const ch of String(text)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return h;
+}
+
+function setCover(el, imageUrl, seed, glyph) {
+    el.innerHTML = '';
+    if (imageUrl) {
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.alt = '';
+        img.onerror = () => setCover(el, null, seed, glyph);
+        el.appendChild(img);
+        return;
+    }
+    const palette = EXPRESSIONS.filter(e => e !== 'neutral').map(e => MOODS[e].color);
+    const h = hashHue(seed);
+    el.style.setProperty('--c1', palette[h % palette.length]);
+    el.style.setProperty('--c2', palette[(h >> 3) % palette.length]);
+    const span = document.createElement('span');
+    span.className = 'cover-glyph';
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = glyph;
+    el.appendChild(span);
+}
+
+// ---------------------------------------------------------------- scanning
+function renderScoreBars(scores = {}) {
+    const box = $('live-confidence-bars');
+    const lead = EXPRESSIONS.reduce((a, b) => ((scores[b] || 0) > (scores[a] || 0) ? b : a), EXPRESSIONS[0]);
+    box.innerHTML = '';
+    EXPRESSIONS.forEach(e => {
+        const v = clamp01(scores[e]);
         const row = document.createElement('div');
-        row.className = 'confidence-row';
+        row.className = 'score-row' + (v > 0 && e === lead ? ' lead' : '');
         row.innerHTML = `
-            <div class="confidence-row-label">
-                <span>${emotion}</span>
-                <span>${Math.round(score * 100)}%</span>
-            </div>
-            <div class="confidence-track">
-                <div class="confidence-fill ${emotion}" style="width:${clamp01(score) * 100}%"></div>
-            </div>
-        `;
-        liveConfidenceBars.appendChild(row);
+            <span class="name">${e}</span>
+            <div class="track"><div class="fill" style="width:${v * 100}%; --c:${moodColor(e)}"></div></div>
+            <span class="val">${Math.round(v * 100)}%</span>`;
+        box.appendChild(row);
     });
 }
 
-function renderLiveAffect(data) {
-    if (liveRawEmotion) liveRawEmotion.textContent = data.raw_emotion || 'Waiting...';
-    if (liveRawConfidence) liveRawConfidence.textContent = `${Math.round((data.raw_confidence || 0) * 100)}%`;
-    if (liveStableEmotion) liveStableEmotion.textContent = data.stabilized_emotion || data.emotion || 'Waiting...';
-    if (liveStableConfidence) liveStableConfidence.textContent = `${Math.round((data.stabilized_confidence || data.confidence || 0) * 100)}%`;
-    if (liveLatency) liveLatency.textContent = `${Math.round(data.latency_ms || 0)} ms`;
-    renderConfidenceBars(data.emotion_scores || {});
+function renderLiveAffect(d) {
+    $('live-raw-emotion').textContent = d.raw_emotion ? cap(d.raw_emotion) : 'Waiting…';
+    $('live-raw-confidence').textContent = `${Math.round((d.raw_confidence || 0) * 100)}% confidence`;
+    const stable = d.stabilized_emotion || d.emotion;
+    $('live-stable-emotion').textContent = stable ? cap(stable) : 'Waiting…';
+    $('live-stable-confidence').textContent = `${Math.round((d.stabilized_confidence || d.confidence || 0) * 100)}% score`;
+    $('live-latency').textContent = `${Math.round(d.latency_ms || 0)} ms / frame`;
+    if (stable) setMood(stable);
+    renderScoreBars(d.emotion_scores || {});
+}
+
+function showCameraError(message) {
+    $('camera-error-text').textContent = message;
+    $('camera-error').hidden = false;
+    $('scan-hint').textContent = 'You can still continue by choosing your mood manually.';
+    document.querySelector('.scan-line').style.display = 'none';
+    videoFeed.removeAttribute('src');
+    $('video-placeholder').textContent = 'Camera off';
+    document.querySelector('.video-badge').hidden = true;
+}
+
+function resetScanUI() {
+    $('camera-error').hidden = true;
+    $('scan-hint').textContent = 'Face the camera in good light and hold still for a moment.';
+    document.querySelector('.scan-line').style.display = '';
+    $('video-placeholder').textContent = 'Starting camera…';
+    document.querySelector('.video-badge').hidden = false;
+    $('progress-bar').style.width = '0%';
+    $('progress-frames').textContent = '0';
+    $('progress-percent').textContent = '0';
+    renderLiveAffect({});
 }
 
 async function handleStartScan() {
+    setMood('neutral');
+    resetScanUI();
     showView('scanning');
-    await fetch('/api/start-detection', { method: 'POST' });
+    state.detecting = true;
+    try {
+        await fetch('/api/start-detection', { method: 'POST' });
+    } catch {
+        showCameraError('Could not reach the MoodTune server. Is app.py still running?');
+        return;
+    }
     videoFeed.src = '/video_feed?' + Date.now();
+    clearInterval(state.detectionInterval);
     state.detectionInterval = setInterval(checkDetectionStatus, 350);
+}
+
+async function stopDetection() {
+    clearInterval(state.detectionInterval);
+    state.detectionInterval = null;
+    if (!state.detecting) return;
+    state.detecting = false;
+    videoFeed.removeAttribute('src');
+    try { await fetch('/api/stop-detection', { method: 'POST' }); } catch { /* server gone */ }
 }
 
 async function checkDetectionStatus() {
     try {
-        const response = await fetch('/api/get-detection-status');
-        const data = await response.json();
-        progressFrames.textContent = data.frame_count || 0;
-        progressPercent.textContent = Math.round(data.progress || 0);
-        renderLiveAffect(data);
+        const res = await fetch('/api/get-detection-status');
+        const d = await res.json();
+        const pct = Math.round(d.progress || (d.complete ? 100 : 0));
+        $('progress-frames').textContent = d.frame_count || 0;
+        $('progress-percent').textContent = pct;
+        $('progress-bar').style.width = `${pct}%`;
+        renderLiveAffect(d);
 
-        if (data.complete) {
-            clearInterval(state.detectionInterval);
-            videoFeed.src = '';
-            await fetch('/api/stop-detection', { method: 'POST' });
-            state.emotion = data.stabilized_emotion || data.emotion;
-            state.confidence = data.stabilized_confidence || data.confidence || 0;
-            state.rawEmotion = data.raw_emotion || null;
-            state.rawConfidence = data.raw_confidence || 0;
+        if (d.camera_error) {
+            showCameraError(d.camera_error);
+            await stopDetection();
+            return;
+        }
+
+        if (d.complete) {
+            await stopDetection();
+            state.emotion = d.stabilized_emotion || d.emotion || 'neutral';
+            state.confidence = d.stabilized_confidence || d.confidence || 0;
+            state.source = 'detected';
             await getRecommendations(state.emotion);
-            showView('results');
         }
     } catch (err) {
-        console.error('Detection error:', err);
+        console.error('Detection status error:', err);
     }
 }
 
+// ---------------------------------------------------------------- mood picker
+function buildMoodGrid() {
+    const grid = $('mood-grid');
+    grid.innerHTML = '';
+    EXPRESSIONS.forEach(e => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mood-tile';
+        b.style.setProperty('--c', MOODS[e].color);
+        b.innerHTML = `<span class="em" aria-hidden="true">${MOODS[e].emoji}</span><span class="nm">${e}</span><span class="ds">${MOODS[e].desc}</span>`;
+        b.addEventListener('click', () => chooseMood(e));
+        grid.appendChild(b);
+    });
+}
+
+function openMoodPicker() {
+    if (typeof moodDialog.showModal === 'function') moodDialog.showModal();
+    else moodDialog.setAttribute('open', '');
+}
+
+async function chooseMood(emotion) {
+    moodDialog.close();
+    await stopDetection();
+    try { await fetch('/api/reset-session', { method: 'POST' }); } catch { /* ignore */ }
+    state.emotion = emotion;
+    state.confidence = null;
+    state.source = 'manual';
+    await getRecommendations(emotion);
+}
+
+// ---------------------------------------------------------------- results
 async function getRecommendations(emotion) {
     try {
-        const response = await fetch('/api/get-recommendations', {
+        const res = await fetch('/api/get-recommendations', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ emotion })
+            body: JSON.stringify({ emotion }),
         });
-        const data = await response.json();
+        const d = await res.json();
+        if (!d.success) throw new Error(d.error || 'No recommendations');
 
-        if (data.success) {
-            state.songs = data.songs || [];
-            state.movies = data.movies || [];
-            state.mindfulness = data.mindfulness || [];
-            state.stats = data.rl_stats || state.stats;
-            state.analytics = data.analytics || state.analytics;
+        state.songs = d.songs || [];
+        state.movies = d.movies || [];
+        state.mindfulness = d.mindfulness || [];
+        state.stats = d.rl_stats || state.stats;
+        state.analytics = d.analytics || state.analytics;
 
-            updateEmotionDisplay();
-            updateStats();
-            renderMindfulness();
-            renderAnalytics(state.analytics);
-
-            loadFirstSong();
-            loadFirstMovie();
-        } else {
-            alert('Failed to load recommendations. Try again.');
-            showView('home');
-        }
+        setMood(emotion);
+        updateEmotionDisplay();
+        updateStats(state.stats);
+        renderMindfulness();
+        renderAnalytics(state.analytics);
+        loadFirst('song');
+        loadFirst('movie');
+        selectTab('songs');
+        showView('results');
     } catch (err) {
         console.error('Failed to get recommendations:', err);
-        alert('Connection error. Please try again.');
+        alert('Could not load recommendations. Please try again.');
         showView('home');
     }
 }
 
 function updateEmotionDisplay() {
-    const emoji = emotionEmojis[state.emotion] || '😐';
-    const emotionName = state.emotion ? state.emotion.charAt(0).toUpperCase() + state.emotion.slice(1) : 'Neutral';
-    document.getElementById('emotion-emoji').textContent = emoji;
-    document.getElementById('emotion-name').textContent = emotionName;
-    document.getElementById('confidence-value').textContent = Math.round((state.confidence || 0) * 100);
-}
-
-function updateStats(stats = state.stats) {
-    document.getElementById('total-interactions').textContent = stats.total_interactions || 0;
-    document.getElementById('like-rate').textContent = `${stats.like_rate || 0}%`;
-    document.getElementById('avg-reward').textContent = Number(stats.average_reward || 0).toFixed(3);
-    document.getElementById('success-rate').textContent = `${Math.round(stats.success_rate || 0)}%`;
-    document.getElementById('improvement-rate').textContent = `${Math.round(stats.emotional_improvement_percentage || 0)}%`;
-    document.getElementById('convergence-score').textContent = Number(stats.convergence_score || 0).toFixed(3);
-}
-
-function renderAnalytics(analytics = {}) {
-    const rewardTrend = document.getElementById('reward-trend-chart');
-    const trajectory = document.getElementById('emotion-trajectory');
-    const heatmap = document.getElementById('transition-heatmap');
-    const distribution = document.getElementById('emotion-distribution');
-
-    if (rewardTrend) {
-        rewardTrend.innerHTML = '';
-        (analytics.reward_trend || []).slice(-20).forEach(value => {
-            const column = document.createElement('div');
-            column.className = 'mini-bar';
-            const normalized = clamp01((Number(value) + 1) / 2);
-            column.style.height = `${Math.max(12, normalized * 100)}%`;
-            column.title = Number(value).toFixed(3);
-            rewardTrend.appendChild(column);
-        });
-    }
-
-    if (trajectory) {
-        const events = (analytics.transition_events || []).slice(-20);
-        trajectory.innerHTML = events.length
-            ? events.map(event => `<span class="trajectory-chip ${event.stabilized_emotion || event.next_emotion || 'neutral'}">${event.previous_emotion || event.raw_emotion || 'start'} → ${event.stabilized_emotion || event.next_emotion || 'neutral'}</span>`).join('')
-            : '<span class="trajectory-empty">No trajectory data yet.</span>';
-    }
-
-    if (heatmap) {
-        const labels = emotionOrder.slice(0, 7);
-        const matrix = analytics.transition_summary || {};
-        heatmap.innerHTML = '';
-        const header = document.createElement('div');
-        header.className = 'heatmap-row heatmap-header';
-        header.innerHTML = '<span></span>' + labels.map(label => `<span>${label}</span>`).join('');
-        heatmap.appendChild(header);
-        labels.forEach(rowEmotion => {
-            const row = document.createElement('div');
-            row.className = 'heatmap-row';
-            row.innerHTML = `<span class="heatmap-label">${rowEmotion}</span>` + labels.map(colEmotion => {
-                const value = (((matrix[rowEmotion] || {})[colEmotion]) || 0);
-                return `<div class="heatmap-cell" data-value="${value}">${value}</div>`;
-            }).join('');
-            heatmap.appendChild(row);
-        });
-    }
-
-    if (distribution) {
-        distribution.innerHTML = '';
-        const dist = analytics.emotion_distribution || {};
-        emotionOrder.slice(0, 7).forEach(emotion => {
-            const value = Number(dist[emotion] || 0);
-            const row = document.createElement('div');
-            row.className = 'distribution-row';
-            row.innerHTML = `
-                <span>${emotion}</span>
-                <div class="distribution-track">
-                    <div class="distribution-fill ${emotion}" style="width:${Math.min(100, value * 12)}%"></div>
-                </div>
-                <strong>${value}</strong>
-            `;
-            distribution.appendChild(row);
-        });
-    }
-}
-
-function loadFirstSong() {
-    if (state.songs.length === 0) return;
-    state.currentSong = state.songs[0];
-    state.currentSongLoadedAt = Date.now();
-    updateSongCard();
-}
-
-function loadFirstMovie() {
-    if (state.movies.length === 0) return;
-    state.currentMovie = state.movies[0];
-    state.currentMovieLoadedAt = Date.now();
-    updateMovieCard();
-}
-
-function updateSongCard() {
-    if (!state.currentSong) return;
-    document.getElementById('song-title').textContent = state.currentSong.title;
-    document.getElementById('song-artist').textContent = state.currentSong.artist;
-    document.getElementById('song-album').textContent = state.currentSong.album;
-    state.currentSongLoadedAt = Date.now();
-}
-
-function updateMovieCard() {
-    if (!state.currentMovie) return;
-    document.getElementById('movie-title').textContent = state.currentMovie.title;
-    document.getElementById('movie-year').textContent = state.currentMovie.year;
-    document.getElementById('movie-overview').textContent = state.currentMovie.overview || 'No overview available';
-    state.currentMovieLoadedAt = Date.now();
-}
-
-function computeEngagementScore(loadedAt) {
-    if (!loadedAt) return 0;
-    const elapsedSeconds = (Date.now() - loadedAt) / 1000;
-    return clamp01(elapsedSeconds / 20);
-}
-
-async function handleSongFeedback(liked) {
-    if (!state.currentSong) return;
-
-    songLikeBtn.disabled = true;
-    songDislikeBtn.disabled = true;
-    if (liked) {
-        songLoveIndicator.classList.add('show');
-        songCard.classList.add('swiping-right');
+    const e = state.emotion || 'neutral';
+    $('emotion-emoji').textContent = (MOODS[e] || MOODS.neutral).emoji;
+    $('emotion-name').textContent = cap(e);
+    if (state.source === 'manual') {
+        $('mood-source').textContent = 'Chosen by you';
+        $('mood-conf-line').textContent = 'Set manually · the agent still learns from your responses';
     } else {
-        songPassIndicator.classList.add('show');
-        songCard.classList.add('swiping-left');
-    }
-
-    const engagementScore = computeEngagementScore(state.currentSongLoadedAt);
-
-    try {
-        const response = await fetch('/api/feedback-song', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                emotion: state.emotion,
-                song_id: state.currentSong.id,
-                liked,
-                engagement_score: engagementScore,
-                completion_score: 1,
-                mood_improvement_score: 0
-            })
-        });
-        const data = await response.json();
-
-        await new Promise(resolve => setTimeout(resolve, 400));
-        songCard.classList.remove('swiping-left', 'swiping-right');
-        songLoveIndicator.classList.remove('show');
-        songPassIndicator.classList.remove('show');
-
-        if (data.success && data.next_song) {
-            state.currentSong = data.next_song;
-            updateSongCard();
-            updateStats(data.rl_stats);
-            if (data.analytics) {
-                state.analytics = data.analytics;
-                renderAnalytics(state.analytics);
-            }
-        } else if (state.songs.length > 0) {
-            const index = state.songs.findIndex(song => song.id === state.currentSong.id);
-            const nextIndex = (index + 1) % state.songs.length;
-            state.currentSong = state.songs[nextIndex];
-            updateSongCard();
-        }
-    } catch (err) {
-        console.error('Feedback failed:', err);
-    } finally {
-        songLikeBtn.disabled = false;
-        songDislikeBtn.disabled = false;
+        $('mood-source').textContent = 'Detected expression';
+        $('mood-conf-line').innerHTML = `<span id="confidence-value">${Math.round((state.confidence || 0) * 100)}</span>% stabilized score`;
     }
 }
 
-async function handleMovieFeedback(liked) {
-    if (!state.currentMovie) return;
+function updateStats(stats = {}) {
+    $('total-interactions').textContent = stats.total_interactions || 0;
+    $('like-rate').textContent = `${stats.like_rate || 0}%`;
+    $('avg-reward').textContent = Number(stats.average_reward || 0).toFixed(3);
+    $('success-rate').textContent = `${Math.round(stats.success_rate || 0)}%`;
+    $('improvement-rate').textContent = `${Math.round(stats.emotional_improvement_percentage || 0)}%`;
+    $('convergence-score').textContent = Number(stats.convergence_score || 0).toFixed(3);
+}
 
-    movieLikeBtn.disabled = true;
-    movieDislikeBtn.disabled = true;
+function renderAnalytics(a = {}) {
+    // reward per interaction, centred on 0
+    const spark = $('reward-trend-chart');
+    const rewards = (a.reward_trend || []).slice(-24);
+    spark.innerHTML = rewards.length ? '' : '<span class="empty">Like or skip a few items to see rewards.</span>';
+    rewards.forEach(v => {
+        const bar = document.createElement('div');
+        bar.className = 'spark-bar' + (v < 0 ? ' neg' : '');
+        bar.style.height = `${Math.max(6, clamp01((Number(v) + 1) / 2) * 100)}%`;
+        bar.title = `Reward ${Number(v).toFixed(3)}`;
+        spark.appendChild(bar);
+    });
 
-    if (liked) {
-        movieLoveIndicator.classList.add('show');
-        movieCard.classList.add('swiping-right');
-    } else {
-        moviePassIndicator.classList.add('show');
-        movieCard.classList.add('swiping-left');
-    }
+    // transitions
+    const chips = $('emotion-trajectory');
+    const events = (a.transition_events || []).slice(-14);
+    chips.innerHTML = events.length ? '' : '<span class="empty">No transitions recorded yet.</span>';
+    events.forEach(ev => {
+        const from = ev.previous_emotion || ev.raw_emotion || 'start';
+        const to = ev.stabilized_emotion || ev.next_emotion || 'neutral';
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.innerHTML = `${from} → <b style="--c:${moodColor(to)}">${to}</b>`;
+        chips.appendChild(chip);
+    });
 
-    const engagementScore = computeEngagementScore(state.currentMovieLoadedAt);
-
-    try {
-        const response = await fetch('/api/feedback-movie', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                emotion: state.emotion,
-                movie_title: state.currentMovie.title,
-                liked,
-                engagement_score: engagementScore,
-                completion_score: 1,
-                mood_improvement_score: 0
-            })
+    // heatmap
+    const heat = $('transition-heatmap');
+    const m = a.transition_summary || {};
+    let max = 0;
+    EXPRESSIONS.forEach(r => EXPRESSIONS.forEach(c => { max = Math.max(max, (m[r] || {})[c] || 0); }));
+    const short = e => e.slice(0, 3);
+    let html = '<span></span>' + EXPRESSIONS.map(e => `<span class="hl" title="${e}">${short(e)}</span>`).join('');
+    EXPRESSIONS.forEach(r => {
+        html += `<span class="hl row">${r}</span>`;
+        EXPRESSIONS.forEach(c => {
+            const v = (m[r] || {})[c] || 0;
+            html += `<div class="cell${v ? '' : ' zero'}" style="--v:${max ? v / max : 0}" title="${r} → ${c}: ${v}">${v}</div>`;
         });
-        const data = await response.json();
+    });
+    heat.innerHTML = html;
 
-        await new Promise(resolve => setTimeout(resolve, 400));
-        movieCard.classList.remove('swiping-left', 'swiping-right');
-        movieLoveIndicator.classList.remove('show');
-        moviePassIndicator.classList.remove('show');
-
-        if (data.success && data.next_movie) {
-            state.currentMovie = data.next_movie;
-            updateMovieCard();
-            updateStats(data.rl_stats);
-            if (data.analytics) {
-                state.analytics = data.analytics;
-                renderAnalytics(state.analytics);
-            }
-        } else if (state.movies.length > 0) {
-            const index = state.movies.findIndex(movie => movie.title === state.currentMovie.title);
-            const nextIndex = (index + 1) % state.movies.length;
-            state.currentMovie = state.movies[nextIndex];
-            updateMovieCard();
-        }
-    } catch (err) {
-        console.error('Movie feedback failed:', err);
-    } finally {
-        movieLikeBtn.disabled = false;
-        movieDislikeBtn.disabled = false;
-    }
+    // distribution
+    const dist = $('emotion-distribution');
+    const dd = a.emotion_distribution || {};
+    const dmax = Math.max(1, ...EXPRESSIONS.map(e => Number(dd[e] || 0)));
+    dist.innerHTML = '';
+    EXPRESSIONS.forEach(e => {
+        const v = Number(dd[e] || 0);
+        const row = document.createElement('div');
+        row.className = 'dist-row';
+        row.innerHTML = `<span>${e}</span><div class="track"><div class="fill" style="width:${(v / dmax) * 100}%; --c:${moodColor(e)}"></div></div><strong>${v}</strong>`;
+        dist.appendChild(row);
+    });
 }
 
 function renderMindfulness() {
-    const list = document.getElementById('mindfulness-list');
+    const list = $('mindfulness-list');
     list.innerHTML = '';
-    if (state.mindfulness.length === 0) {
-        list.innerHTML = '<p class="mindfulness-text">No tips available.</p>';
+    if (!state.mindfulness.length) {
+        list.innerHTML = '<p class="empty">No tips for this mood yet.</p>';
         return;
     }
-    state.mindfulness.forEach((tip, index) => {
+    state.mindfulness.forEach((tip, i) => {
         const item = document.createElement('div');
-        item.className = 'mindfulness-item';
-        item.innerHTML = `
-            <div class="mindfulness-number">${index + 1}</div>
-            <p class="mindfulness-text">${tip}</p>
-        `;
+        item.className = 'tip';
+        const num = document.createElement('span');
+        num.className = 'tip-num';
+        num.textContent = i + 1;
+        const p = document.createElement('p');
+        p.textContent = tip;
+        item.append(num, p);
         list.appendChild(item);
     });
 }
 
-function setupTabs() {
-    document.querySelectorAll('.tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            document.querySelectorAll('.tab').forEach(button => button.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(panel => panel.classList.remove('active'));
-            tab.classList.add('active');
-            document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
-        });
-    });
+// ---------------------------------------------------------------- cards
+function loadFirst(kind) {
+    if (kind === 'song' && state.songs.length) { state.currentSong = state.songs[0]; updateSongCard(); }
+    if (kind === 'movie' && state.movies.length) { state.currentMovie = state.movies[0]; updateMovieCard(); }
 }
 
-function handleReset() {
-    if (state.detectionInterval) clearInterval(state.detectionInterval);
-    fetch('/api/reset-session', { method: 'POST' });
-    state.emotion = null;
-    state.confidence = 0;
-    state.rawEmotion = null;
-    state.rawConfidence = 0;
-    state.songs = [];
-    state.movies = [];
-    state.currentSong = null;
-    state.currentMovie = null;
-    state.analytics = {};
-    videoFeed.src = '';
+function updateSongCard() {
+    const s = state.currentSong;
+    if (!s) return;
+    $('song-title').textContent = s.title;
+    $('song-artist').textContent = s.artist;
+    $('song-album').textContent = s.album;
+    const link = $('song-link');
+    if (s.spotify_url) { link.href = s.spotify_url; link.hidden = false; } else { link.hidden = true; }
+    setCover($('song-cover'), s.image, s.title + s.artist, '♪');
+    state.currentSongLoadedAt = Date.now();
+}
+
+function updateMovieCard() {
+    const m = state.currentMovie;
+    if (!m) return;
+    $('movie-title').textContent = m.title;
+    $('movie-year').textContent = [m.year, m.rating ? `★ ${Number(m.rating).toFixed(1)}` : ''].filter(Boolean).join('  ·  ');
+    $('movie-overview').textContent = m.overview || 'No overview available.';
+    const poster = m.poster_path && m.poster_path.startsWith('/') ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : m.poster_path;
+    setCover($('movie-cover'), poster, m.title, '▶');
+    state.currentMovieLoadedAt = Date.now();
+}
+
+const engagement = loadedAt => (loadedAt ? clamp01((Date.now() - loadedAt) / 1000 / 20) : 0);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function sendFeedback(kind, liked) {
+    const isSong = kind === 'song';
+    const item = isSong ? state.currentSong : state.currentMovie;
+    if (!item) return;
+
+    const card = isSong ? songCard : movieCard;
+    const likeBtn = $(isSong ? 'song-like-btn' : 'movie-like-btn');
+    const passBtn = $(isSong ? 'song-dislike-btn' : 'movie-dislike-btn');
+    const stamp = $(isSong ? (liked ? 'song-love-indicator' : 'song-pass-indicator')
+                           : (liked ? 'movie-love-indicator' : 'movie-pass-indicator'));
+    if (likeBtn.disabled) return;
+    likeBtn.disabled = passBtn.disabled = true;
+
+    stamp.classList.add('show');
+    const engagementScore = engagement(isSong ? state.currentSongLoadedAt : state.currentMovieLoadedAt);
+
+    try {
+        const body = {
+            emotion: state.emotion,
+            liked,
+            engagement_score: engagementScore,
+            completion_score: 1,
+            mood_improvement_score: 0,
+        };
+        if (isSong) body.song_id = item.id; else body.movie_title = item.title;
+
+        const res = await fetch(isSong ? '/api/feedback-song' : '/api/feedback-movie', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const d = await res.json();
+
+        await wait(350);
+        card.classList.add(liked ? 'swiping-right' : 'swiping-left');
+        await wait(380);
+
+        const next = isSong ? d.next_song : d.next_movie;
+        if (d.success && next) {
+            if (isSong) { state.currentSong = next; updateSongCard(); }
+            else { state.currentMovie = next; updateMovieCard(); }
+            updateStats(d.rl_stats);
+            if (d.analytics) { state.analytics = d.analytics; renderAnalytics(d.analytics); }
+        } else {
+            const list = isSong ? state.songs : state.movies;
+            const key = isSong ? 'id' : 'title';
+            const i = list.findIndex(x => x[key] === item[key]);
+            const nxt = list[(i + 1) % list.length];
+            if (isSong) { state.currentSong = nxt; updateSongCard(); } else { state.currentMovie = nxt; updateMovieCard(); }
+        }
+    } catch (err) {
+        console.error('Feedback failed:', err);
+    } finally {
+        stamp.classList.remove('show');
+        card.classList.remove('swiping-left', 'swiping-right');
+        likeBtn.disabled = passBtn.disabled = false;
+    }
+}
+
+// ---------------------------------------------------------------- tabs, reset
+function selectTab(name) {
+    document.querySelectorAll('.tab').forEach(t => {
+        const on = t.dataset.tab === name;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on);
+    });
+    document.querySelectorAll('.tab-content').forEach(p => p.classList.toggle('active', p.id === `${name}-tab`));
+}
+
+async function goHome() {
+    await stopDetection();
+    try { await fetch('/api/reset-session', { method: 'POST' }); } catch { /* ignore */ }
+    Object.assign(state, { emotion: null, confidence: 0, songs: [], movies: [], currentSong: null, currentMovie: null, analytics: {} });
+    setMood('neutral');
     showView('home');
 }
 
-startScanBtn.addEventListener('click', handleStartScan);
-resetBtn.addEventListener('click', handleReset);
-songLikeBtn.addEventListener('click', () => handleSongFeedback(true));
-songDislikeBtn.addEventListener('click', () => handleSongFeedback(false));
-movieLikeBtn.addEventListener('click', () => handleMovieFeedback(true));
-movieDislikeBtn.addEventListener('click', () => handleMovieFeedback(false));
+// ---------------------------------------------------------------- wiring
+$('start-scan-btn').addEventListener('click', handleStartScan);
+$('reset-btn').addEventListener('click', handleStartScan);
+$('cancel-scan-btn').addEventListener('click', goHome);
+$('brand-home').addEventListener('click', goHome);
+document.querySelectorAll('.open-mood-picker').forEach(b => b.addEventListener('click', openMoodPicker));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+$('song-like-btn').addEventListener('click', () => sendFeedback('song', true));
+$('song-dislike-btn').addEventListener('click', () => sendFeedback('song', false));
+$('movie-like-btn').addEventListener('click', () => sendFeedback('movie', true));
+$('movie-dislike-btn').addEventListener('click', () => sendFeedback('movie', false));
 
-document.addEventListener('keydown', event => {
-    if (state.currentView !== 'results') return;
-    const activeTab = document.querySelector('.tab.active')?.dataset.tab;
-    if (activeTab === 'songs') {
-        if (event.key === 'ArrowLeft' || event.key === 'a') handleSongFeedback(false);
-        if (event.key === 'ArrowRight' || event.key === 'd') handleSongFeedback(true);
-    } else if (activeTab === 'movies') {
-        if (event.key === 'ArrowLeft' || event.key === 'a') handleMovieFeedback(false);
-        if (event.key === 'ArrowRight' || event.key === 'd') handleMovieFeedback(true);
-    }
+videoFeed.addEventListener('error', () => {
+    if (state.detecting && videoFeed.getAttribute('src')) showCameraError('The video stream could not be loaded.');
+});
+
+document.addEventListener('keydown', e => {
+    if (state.currentView !== 'results' || moodDialog.open) return;
+    const tab = document.querySelector('.tab.active')?.dataset.tab;
+    if (tab !== 'songs' && tab !== 'movies') return;
+    const kind = tab === 'songs' ? 'song' : 'movie';
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') sendFeedback(kind, false);
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') sendFeedback(kind, true);
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    setupTabs();
-    renderConfidenceBars({});
+    buildMoodGrid();
+    renderScoreBars({});
+    setMood('neutral');
     showView('home');
-    console.log('MoodTune adaptive affective framework initialized');
 });
