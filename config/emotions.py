@@ -261,16 +261,24 @@ EMOTION_MUSIC_QUERIES['relaxed'] = ['relaxing', 'acoustic', 'ambient', 'soft', '
 EMOTION_MUSIC_QUERIES['stressed'] = ['calming', 'stress relief', 'lofi', 'peaceful', 'breathing']
 
 # Movie genres by emotion
-EMOTION_MOVIE_GENRES = {
-    'happy': ['comedy', 'family', 'romance', 'animation'],
-    'sad': ['drama', 'romance'],
-    'angry': ['action', 'thriller'],
-    'neutral': ['documentary', 'drama'],
-    'surprise': ['mystery', 'thriller', 'science fiction'],
-    'fear': ['animation', 'family', 'adventure'],
-    'disgust': ['comedy', 'drama']
+# Movie selection per expression for TMDB discover.
+#   genres:  the film must have at least one of these (each mood has its own anchor)
+#   exclude: the film must have none of these, which keeps the moods distinct
+#   min_votes: minimum TMDB vote count, so only established films appear
+EMOTION_MOVIE_RULES = {
+    'happy':    {'genres': ['comedy'], 'exclude': ['family', 'animation', 'horror', 'thriller', 'crime', 'war', 'mystery', 'action', 'science fiction'], 'min_votes': 1500},
+    'sad':      {'genres': ['drama'], 'exclude': ['action', 'science fiction', 'horror', 'thriller', 'crime', 'war', 'adventure', 'fantasy', 'mystery'], 'min_votes': 1500},
+    'angry':    {'genres': ['action'], 'exclude': ['family', 'romance', 'animation', 'comedy', 'horror', 'science fiction', 'fantasy'], 'min_votes': 1500},
+    'fear':     {'genres': ['family'], 'exclude': ['animation', 'horror', 'thriller', 'crime', 'war', 'mystery'], 'min_votes': 1000},
+    'surprise': {'genres': ['mystery'], 'exclude': ['horror', 'romance', 'family', 'animation', 'crime'], 'min_votes': 1500},
+    'neutral':  {'genres': ['documentary'], 'exclude': ['horror', 'crime', 'war'], 'min_votes': 200},
+    'disgust':  {'genres': ['animation'], 'exclude': ['horror', 'crime', 'war', 'thriller', 'family', 'drama'], 'min_votes': 1000},
 }
+EMOTION_MOVIE_RULES['calm'] = EMOTION_MOVIE_RULES['neutral']
+EMOTION_MOVIE_RULES['relaxed'] = EMOTION_MOVIE_RULES['happy']
+EMOTION_MOVIE_RULES['stressed'] = EMOTION_MOVIE_RULES['fear']
 
-EMOTION_MOVIE_GENRES['calm'] = ['documentary', 'drama']
-EMOTION_MOVIE_GENRES['relaxed'] = ['drama', 'family']
-EMOTION_MOVIE_GENRES['stressed'] = ['documentary', 'family']
+# Kept for compatibility with older code paths
+EMOTION_MOVIE_GENRES = {e: r['genres'] for e, r in EMOTION_MOVIE_RULES.items()}
+EMOTION_MOVIE_EXCLUDE = {e: r['exclude'] for e, r in EMOTION_MOVIE_RULES.items()}
+

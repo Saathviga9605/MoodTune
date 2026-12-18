@@ -9,7 +9,7 @@ import requests
 import spotipy
 from spotipy.oauth2 import SpotifyClientCredentials
 from dotenv import load_dotenv
-from config.emotions import EMOTION_MUSIC_QUERIES, EMOTION_MOVIE_GENRES, FALLBACK_SONGS, FALLBACK_MOVIES
+from config.emotions import EMOTION_MUSIC_QUERIES, EMOTION_MOVIE_RULES, FALLBACK_SONGS, FALLBACK_MOVIES
 
 load_dotenv()
 
@@ -96,16 +96,20 @@ class TMDBAPI:
             return movies[:limit]
         
         try:
-            genres = EMOTION_MOVIE_GENRES.get(emotion, ['drama'])
-            genre_ids = self._get_genre_ids(genres)
+            rules = EMOTION_MOVIE_RULES.get(emotion, EMOTION_MOVIE_RULES['neutral'])
+            genre_ids = self._get_genre_ids(rules['genres'])
+            exclude_ids = self._get_genre_ids(rules['exclude'])
             
             # Discover movies with genre
             endpoint = f"{self.base_url}/discover/movie"
             params = {
                 'api_key': self.api_key,
-                'with_genres': '|'.join(map(str, genre_ids)),
+                'with_genres': '|'.join(map(str, genre_ids)),      # any of these
+                'without_genres': ','.join(map(str, exclude_ids)), # none of these
                 'sort_by': 'popularity.desc',
-                'vote_average.gte': 7,
+                'vote_average.gte': 6.8,
+                'vote_count.gte': rules['min_votes'],   # established films only
+                'include_adult': 'false',
                 'page': 1
             }
             

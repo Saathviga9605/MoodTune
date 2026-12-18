@@ -206,5 +206,45 @@
     "item_id": "Home Alone",
     "success": true,
     "normalized_reward": 0.52208
+  },
+  {
+    "timestamp": "2026-12-19T00:56:22.888040",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "The Holiday",
+    "success": true,
+    "normalized_reward": 0.55355
+  },
+  {
+    "timestamp": "2026-12-19T00:56:24.712699",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "Forrest Gump",
+    "success": true,
+    "normalized_reward": 0.51073
+  },
+  {
+    "timestamp": "2026-12-19T00:56:27.057454",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "National Lampoon's Christmas Vacation",
+    "success": false,
+    "normalized_reward": -0.28415
+  },
+  {
+    "timestamp": "2026-12-19T00:56:28.852502",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "Love Actually",
+    "success": false,
+    "normalized_reward": -0.28966000000000003
+  },
+  {
+    "timestamp": "2026-12-19T00:56:32.203360",
+    "emotion": "happy",
+    "content_type": "movie",
+    "item_id": "Barbie",
+    "success": true,
+    "normalized_reward": 0.52588
   }
 ]
