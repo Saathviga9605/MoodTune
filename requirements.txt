@@ -1,16 +1,27 @@
+# Tested with Python 3.13 (see README and the ICoAC 2026 paper)
+
+# Web app
 flask==3.0.0
-opencv-python==4.11.0.86        # supports Python 3.13 per release notes :contentReference[oaicite:0]{index=0}
-fer==22.5.1                      # as used previously
-mtcnn==1.0.0                    # as used previously
-numpy>=2.1.0,<3.0                # NumPy 2.x supports Python 3.13
+flask-cors==4.0.0
+python-dotenv==1.0.0
+requests==2.31.0
+
+# Expression recognition
+fer==22.5.1                     # pretrained FER2013 CNN used in the paper
+tensorflow>=2.20                # required by fer to load its model
+opencv-python==4.11.0.86
+mtcnn==1.0.0                    # imported by fer; MTCNN detection itself is disabled
+moviepy<2                       # fer imports moviepy.editor, removed in moviepy 2.x
+setuptools<81                   # fer imports pkg_resources
+
+# Numerics and evaluation
+numpy>=2.1.0,<3.0
 pandas>=2.2.0
 scipy>=1.12.0
 scikit-learn>=1.4.0
 matplotlib>=3.8.0
 seaborn>=0.13.0
 pillow>=11.0.0
-moviepy                         # no strict version fixed; install latest that supports Python 3.13
+
+# Content APIs
 spotipy==2.23.0
-requests==2.31.0
-python-dotenv==1.0.0
-flask-cors==4.0.0

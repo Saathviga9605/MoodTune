@@ -1,6 +1,19 @@
 """
-MoodTune Flask Application - FULLY FIXED & POSSESSIVE
+MoodTune Flask Application
+Reference implementation for "Affect-Aware Multimedia Recommendation Using
+Facial Expression Dynamics and Q-Learning" (ICoAC 2026).
 """
+
+import sys
+
+# Status messages use non-ASCII symbols (e.g. "✓"). On Windows consoles with a
+# legacy code page, printing them raises an error inside the detector's
+# initializer, which then falls back to simulated emotions. Force UTF-8 output.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding='utf-8', errors='replace')
+    except (AttributeError, ValueError):
+        pass
 
 from flask import Flask, render_template, request, jsonify, session, Response
 from flask_cors import CORS
